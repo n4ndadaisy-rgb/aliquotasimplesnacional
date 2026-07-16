@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simples Nacional — Apuração e PGDAS</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+  :root {
+    /* Paleta azul + cinza + amarelo */
+    --bg:#ffffff;
+    --bg2:#F4F6F9;
+    --bg3:#E8ECF2;
+    --text:#1C2333;
+    --text2:#5A6478;
+    --text3:#9BA3B2;
+    --border:rgba(28,35,51,0.10);
+    --border2:rgba(28,35,51,0.20);
+
+    /* Azul — cor primária */
+    --blue:#1A4E8C;
+    --blue-mid:#2468B2;
+    --blue-light:#D6E6F7;
+    --blue-bg:#EAF2FB;
+    --blue-text:#0F3260;
+
+    /* Cinza — superfícies e neutros */
+    --gray:#5A6478;
+    --gray-light:#C8CDD8;
+    --gray-bg:#F0F2F6;
+    --gray-text:#3A4257;
+
+    /* Amarelo — destaques e acentos */
+    --amber:#B8860B;
+    --amber-mid:#D4A017;
+    --amber-light:#FFF0B3;
+    --amber-bg:#FFF8DC;
+    --amber-border:#D4A017;
+    --amber-text:#7A5800;
+
+    /* Semânticos */
+    --green:#1E6B3C;
+    --red:#8B1A1A;
+
+    /* ICMS destaque — azul forte */
+    --icms-bg:#D6E6F7;
+    --icms-text:#0F3260;
+    --icms-border:#2468B2;
+
+    /* ISS destaque — amarelo */
+    --iss-bg:#FFF8DC;
+    --iss-text:#7A5800;
+    --iss-border:#D4A017;
+
+    --radius:6px;
+    --radius-lg:10px;
+    --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  }
+
+  body { font-family:var(--font); background:var(--bg3); color:var(--text); font-size:14px; line-height:1.5; min-height:100vh; }
+
+  /* ── HEADER ── */
+  .app-bar { background:var(--blue); padding:.75rem 0; margin-bottom:0; }
+  .app-bar-inner { max-width:900px; margin:0 auto; padding:0 1rem; display:flex; align-items:center; gap:12px; }
+  .app-bar-logo { width:32px; height:32px; background:var(--amber-mid); border-radius:6px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .app-bar-logo svg { color:#fff; }
+  .app-bar-title { font-size:15px; font-weight:500; color:#fff; }
+  .app-bar-sub { font-size:12px; color:rgba(255,255,255,.65); margin-top:1px; }
+
+  .container { max-width:900px; margin:0 auto; padding:1.25rem 1rem 3rem; }
+
+  /* ── TABS ── */
+  .tabs { display:flex; border-bottom:2px solid var(--blue-light); margin-bottom:1.5rem; background:var(--bg); border-radius:var(--radius-lg) var(--radius-lg) 0 0; overflow:hidden; }
+  .tab { padding:10px 20px; font-size:13px; font-weight:500; color:var(--text2); background:none; border:none; cursor:pointer; border-bottom:3px solid transparent; margin-bottom:-2px; display:flex; align-items:center; gap:6px; transition:color .15s,background .15s; }
+  .tab.active { color:var(--blue); border-bottom-color:var(--blue); background:var(--blue-bg); }
+  .tab:hover:not(.active) { background:var(--bg2); color:var(--text); }
+  .panel { display:none; } .panel.active { display:block; }
+
+  /* ── CARDS ── */
+  .card { background:var(--bg); border:0.5px solid var(--border); border-radius:var(--radius-lg); padding:1rem 1.25rem; margin-bottom:1rem; }
+  .card-accent { border-left:3px solid var(--blue-mid); }
+
+  /* ── METRICS ── */
+  .metric { background:var(--bg2); border-radius:var(--radius); padding:.75rem 1rem; border:0.5px solid var(--border); }
+  .metric-label { font-size:11px; color:var(--text2); margin-bottom:3px; text-transform:uppercase; letter-spacing:.04em; }
+  .metric-value { font-size:18px; font-weight:500; color:var(--text); }
+  .metric-value.blue { color:var(--blue-mid); }
+  .metric-value.green { color:var(--blue-mid); }
+  .metric-value.red { color:var(--red); }
+  .metric-value.amber { color:var(--amber); }
+
+  /* ── GRIDS ── */
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .grid-3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+  .grid-4 { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+
+  /* ── SECTION TITLE ── */
+  .sec-title { font-size:11px; font-weight:500; color:var(--blue-mid); text-transform:uppercase; letter-spacing:.06em; margin-bottom:10px; display:flex; align-items:center; gap:6px; }
+  .sec-title::before { content:''; display:inline-block; width:3px; height:12px; background:var(--amber-mid); border-radius:2px; }
+
+  /* ── FORM ── */
+  label.field-label { font-size:13px; color:var(--text2); display:block; margin-bottom:4px; }
+  input[type=number], select { width:100%; padding:6px 10px; font-size:13px; border:0.5px solid var(--border2); border-radius:var(--radius); background:var(--bg); color:var(--text); outline:none; }
+  input[type=number]:focus, select:focus { border-color:var(--blue-mid); box-shadow:0 0 0 3px rgba(36,104,178,.12); }
+
+  /* ── BUTTONS ── */
+  .btn { background:none; border:0.5px solid var(--border2); border-radius:var(--radius); padding:6px 14px; cursor:pointer; font-size:13px; color:var(--text); display:inline-flex; align-items:center; gap:6px; }
+  .btn:hover { background:var(--bg2); border-color:var(--blue-mid); color:var(--blue); }
+  .btn-remove:hover { color:var(--red); border-color:#F09595; background:#FFF5F5; }
+  .btn-primary { background:var(--blue); color:#fff; border-color:var(--blue); }
+  .btn-primary:hover { background:var(--blue-mid); color:#fff; }
+
+  /* ── ATIVIDADE BLOCK ── */
+  .atividade-block { background:var(--bg); border:0.5px solid var(--border); border-radius:var(--radius-lg); padding:1rem 1.25rem; margin-bottom:10px; border-left:3px solid var(--gray-light); }
+  .atividade-header { display:flex; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
+  .color-dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+  .mono-fields { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding-top:10px; border-top:0.5px solid var(--border); }
+  .field-row { display:flex; flex-direction:column; gap:4px; }
+
+  /* ── TABLES ── */
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  table th { text-align:left; color:var(--blue-text); font-weight:500; padding:6px 8px; border-bottom:1px solid var(--blue-light); font-size:11px; background:var(--blue-bg); text-transform:uppercase; letter-spacing:.04em; }
+  table td { padding:7px 8px; border-bottom:0.5px solid var(--border); color:var(--text); }
+  table tr:last-child td { border-bottom:none; }
+  .r { text-align:right; font-variant-numeric:tabular-nums; }
+
+  /* Highlights ICMS e ISS */
+  .hl-icms td   { background:var(--icms-bg); }
+  .hl-iss  td   { background:var(--iss-bg); }
+  .hl-icms-s td { background:var(--icms-bg); font-weight:500; }
+  .hl-iss-s  td { background:var(--iss-bg);  font-weight:500; }
+
+  /* ── BADGES ── */
+  .badge { display:inline-block; font-size:10px; font-weight:500; padding:2px 7px; border-radius:999px; margin-left:4px; }
+  .b-blue   { background:var(--blue-bg);   color:var(--blue-text); border:0.5px solid var(--icms-border); }
+  .b-amber  { background:var(--amber-bg);  color:var(--amber-text); border:0.5px solid var(--amber-border); }
+  .b-gray   { background:var(--gray-bg);   color:var(--gray-text); }
+  .b-green  { background:var(--iss-bg); color:var(--iss-text); border:0.5px solid var(--iss-border); }
+  .b-purple { background:#EEEDFE; color:#3C3489; }
+
+  /* ── CAIXA PRÓXIMO MÊS ── */
+  .next-box { background:var(--blue-bg); border:1px solid var(--blue-mid); border-radius:var(--radius-lg); padding:1rem 1.25rem; }
+  .next-title { font-size:13px; font-weight:500; color:var(--blue-text); margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+  .next-title::before { content:''; display:inline-block; width:4px; height:14px; background:var(--amber-mid); border-radius:2px; }
+
+  /* ── ALERTAS E INFO ── */
+  .alert { background:var(--amber-bg); border:0.5px solid var(--amber-border); border-left:3px solid var(--amber-mid); border-radius:var(--radius); padding:8px 12px; font-size:12px; color:var(--amber-text); margin-bottom:10px; display:flex; gap:8px; align-items:flex-start; }
+  .info-box { background:var(--blue-bg); border:0.5px solid var(--icms-border); border-left:3px solid var(--blue-mid); border-radius:var(--radius); padding:10px 14px; font-size:12px; color:var(--blue-text); margin-bottom:1rem; display:flex; gap:8px; }
+
+  .divider { border:none; border-top:1px solid var(--blue-light); margin:1.5rem 0; }
+  .sub-section { margin-bottom:1.25rem; }
+  .sub-section-title { font-size:12px; font-weight:500; padding-bottom:4px; margin-bottom:8px; border-bottom:0.5px solid var(--border); color:var(--blue-text); }
+  .empty-state { color:var(--text2); font-size:13px; text-align:center; padding:2rem; }
+
+  /* ── DROP ZONE ── */
+  .drop-zone { border:2px dashed var(--gray-light); border-radius:var(--radius-lg); padding:2.5rem 1rem; text-align:center; cursor:pointer; margin-bottom:1rem; display:block; transition:border-color .15s,background .15s; background:var(--bg); }
+  .drop-zone:hover,.drop-zone.over { border-color:var(--blue-mid); background:var(--blue-bg); }
+  .drop-zone svg { display:block; margin:0 auto 10px; color:var(--gray); }
+  .drop-zone:hover svg { color:var(--blue-mid); }
+  .drop-zone p { font-size:13px; color:var(--text2); }
+
+  /* ── SPINNER ── */
+  .loading { display:flex; align-items:center; gap:10px; color:var(--text2); font-size:13px; padding:1rem 0; }
+  .spinner { width:18px; height:18px; border:2px solid var(--border2); border-top-color:var(--blue-mid); border-radius:50%; animation:spin .7s linear infinite; flex-shrink:0; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  /* ── EMPRESA HEADER ── */
+  .empresa-header { margin-bottom:1.25rem; padding-bottom:1rem; border-bottom:0.5px solid var(--border); }
+  .empresa-nome { font-size:16px; font-weight:500; color:var(--blue); }
+  .empresa-info { font-size:12px; color:var(--text2); margin-top:2px; }
+
+  /* ── CARDS DESTAQUE ICMS / ISS ── */
+  .dest-card { border-radius:var(--radius); padding:.85rem 1rem; border:0.5px solid; }
+  .dest-icms { background:var(--icms-bg); border-color:var(--icms-border); border-left:4px solid var(--blue-mid); }
+  .dest-iss  { background:var(--iss-bg);  border-color:var(--iss-border);  border-left:4px solid var(--amber-mid); }
+  .dest-title { font-size:11px; font-weight:500; margin-bottom:4px; text-transform:uppercase; letter-spacing:.04em; }
+  .dest-value { font-size:30px; font-weight:500; }
+  .dest-sub   { font-size:11px; margin-top:2px; }
+  .icms-color { color:var(--blue-text); }
+  .iss-color  { color:var(--amber-text); }
+
+  @media (max-width:600px) {
+    .grid-4 { grid-template-columns:1fr 1fr; }
+    .grid-3 { grid-template-columns:1fr 1fr; }
+    .atividade-header { flex-direction:column; align-items:flex-start; }
+    .atividade-header input { width:100%; }
+    .mono-fields { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-bar">
+  <div class="app-bar-inner">
+    <div class="app-bar-logo">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="12" y2="17"/></svg>
+    </div>
+    <div>
+      <div class="app-bar-title">Simples Nacional</div>
+      <div class="app-bar-sub">Apuração de alíquotas e leitura de extrato PGDAS-D</div>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('apuracao',this)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="17" x2="12" y2="17"/></svg>
+      Apuração manual
+    </button>
+    <button class="tab" onclick="switchTab('pgdas',this)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+      Leitura PGDAS
+    </button>
+  </div>
+
+  <!-- ABA APURAÇÃO -->
+  <div id="panel-apuracao" class="panel active">
+    <div class="card card-accent">
+      <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
+        <label class="field-label" style="margin:0">Mês de referência:</label>
+        <select id="sel-mes" style="width:140px" onchange="recalc()">
+          <option>Janeiro</option><option>Fevereiro</option><option>Março</option>
+          <option>Abril</option><option>Maio</option><option selected>Junho</option>
+          <option>Julho</option><option>Agosto</option><option>Setembro</option>
+          <option>Outubro</option><option>Novembro</option><option>Dezembro</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <label class="field-label">RBT12 — receita bruta acumulada nos 12 meses anteriores (R$)</label>
+        <input type="number" id="rec-acum" placeholder="Ex: 250.000,00" oninput="recalc()">
+      </div>
+      <div class="field-row" style="margin-top:8px">
+        <label class="field-label">Receita acumulada no ano-calendário — jan. até o mês de referência (R$)
+          <span style="font-size:11px;color:var(--text3);font-weight:400"> — usada para verificar sublimite de ICMS/ISS (R$ 3.600.000)</span>
+        </label>
+        <input type="number" id="rec-ano" placeholder="Ex: 900.000,00" oninput="recalc()">
+      </div>
+    </div>
+    <div style="margin-bottom:1.5rem">
+      <div class="sec-title">Atividades da empresa</div>
+      <div id="anx-cont"></div>
+      <button class="btn" onclick="addAtividade()" style="margin-top:8px">+ Adicionar atividade</button>
+    </div>
+    <div id="res-apuracao"></div>
+  </div>
+
+  <!-- ABA PGDAS -->
+  <div id="panel-pgdas" class="panel">
+    <div class="info-box">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:1px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span>Carregue o PDF do extrato PGDAS-D. O sistema lê os dados localmente no seu navegador, sem enviar nada para servidores externos. Não é necessário nenhuma chave ou cadastro.</span>
+    </div>
+    <label class="drop-zone" id="drop-zone" for="pdf-input"
+      ondragover="event.preventDefault();this.classList.add('over')"
+      ondragleave="this.classList.remove('over')"
+      ondrop="handleDrop(event)">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+      <p>Arraste o PDF aqui ou <span style="color:var(--blue-mid);text-decoration:underline;font-weight:500">clique para selecionar</span></p>
+      <p style="font-size:11px;margin-top:4px;color:var(--text3)">Extrato PGDAS-D · Declaração mensal do Simples Nacional</p>
+      <input type="file" id="pdf-input" accept=".pdf,application/pdf" onchange="handleFile(this.files[0])">
+    </label>
+    <div id="res-pgdas"></div>
+  </div>
+
+</div>
+<script>
+// ── PDF.js worker ─────────────────────────────────────────────────────────────
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+// ── TABELAS SIMPLES NACIONAL ──────────────────────────────────────────────────
+const CORES=['#1A4E8C','#B8860B','#5A6478','#2468B2','#7A5800','#3A4257'];
+const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const TAB={
+  comercio:{nome:'Anexo I — Comércio',temIcms:true,temIpi:false,temIss:false,temMono:true,faixas:[
+    {max:180000,  aliq:.04, ded:0,      irpj:.055,csll:.035,cofins:.1274,pis:.0276,cpp:.415,ipi:0,   icms:.34, iss:0},
+    {max:360000,  aliq:.073,ded:5940,   irpj:.055,csll:.035,cofins:.1274,pis:.0276,cpp:.415,ipi:0,   icms:.34, iss:0},
+    {max:720000,  aliq:.095,ded:13860,  irpj:.055,csll:.035,cofins:.1274,pis:.0276,cpp:.42, ipi:0,   icms:.335,iss:0},
+    {max:1800000, aliq:.107,ded:22500,  irpj:.055,csll:.035,cofins:.1274,pis:.0276,cpp:.42, ipi:0,   icms:.335,iss:0},
+    {max:3600000, aliq:.143,ded:87300,  irpj:.055,csll:.035,cofins:.1274,pis:.0276,cpp:.42, ipi:0,   icms:.335,iss:0},
+    {max:4800000, aliq:.19, ded:378000, irpj:.135,csll:.10, cofins:.2827,pis:.0613,cpp:.421,ipi:0,   icms:0,   iss:0}]},
+  industria:{nome:'Anexo II — Indústria',temIcms:true,temIpi:true,temIss:false,temMono:true,faixas:[
+    {max:180000,  aliq:.045,ded:0,      irpj:.055,csll:.035,cofins:.1151,pis:.0249,cpp:.375,ipi:.075,icms:.32, iss:0},
+    {max:360000,  aliq:.078,ded:5940,   irpj:.055,csll:.035,cofins:.1151,pis:.0249,cpp:.375,ipi:.075,icms:.32, iss:0},
+    {max:720000,  aliq:.10, ded:13860,  irpj:.055,csll:.035,cofins:.1151,pis:.0249,cpp:.375,ipi:.075,icms:.32, iss:0},
+    {max:1800000, aliq:.112,ded:22500,  irpj:.055,csll:.035,cofins:.1151,pis:.0249,cpp:.375,ipi:.075,icms:.32, iss:0},
+    {max:3600000, aliq:.147,ded:85500,  irpj:.055,csll:.035,cofins:.1151,pis:.0249,cpp:.375,ipi:.075,icms:.32, iss:0},
+    {max:4800000, aliq:.30, ded:720000, irpj:.085,csll:.075,cofins:.2096,pis:.0454,cpp:.235,ipi:.35, icms:0,   iss:0}]},
+  servicos3:{nome:'Anexo III — Serviços',temIcms:false,temIpi:false,temIss:true,temMono:false,faixas:[
+    {max:180000,  aliq:.06, ded:0,      irpj:.04, csll:.035,cofins:.1282,pis:.0278,cpp:.434,ipi:0,icms:0,iss:.335},
+    {max:360000,  aliq:.112,ded:9360,   irpj:.04, csll:.035,cofins:.1405,pis:.0305,cpp:.434,ipi:0,icms:0,iss:.32},
+    {max:720000,  aliq:.135,ded:17640,  irpj:.04, csll:.035,cofins:.1364,pis:.0296,cpp:.434,ipi:0,icms:0,iss:.325},
+    {max:1800000, aliq:.16, ded:35640,  irpj:.04, csll:.035,cofins:.1364,pis:.0296,cpp:.434,ipi:0,icms:0,iss:.325},
+    {max:3600000, aliq:.21, ded:125640, irpj:.04, csll:.035,cofins:.1282,pis:.0278,cpp:.434,ipi:0,icms:0,iss:.335},
+    {max:4800000, aliq:.33, ded:648000, irpj:.35, csll:.15, cofins:.1603,pis:.0347,cpp:.305,ipi:0,icms:0,iss:0}]},
+  servicos3iv:{nome:'Anexo IV — Serviços',temIcms:false,temIpi:false,temIss:true,temMono:false,faixas:[
+    {max:180000,  aliq:.045,ded:0,      irpj:.185,csll:.19, cofins:.1768,pis:.0383,cpp:0,    ipi:0,icms:0,iss:.41},
+    {max:360000,  aliq:.09, ded:8100,   irpj:.185,csll:.19, cofins:.1768,pis:.0383,cpp:0,    ipi:0,icms:0,iss:.41},
+    {max:720000,  aliq:.102,ded:12420,  irpj:.185,csll:.19, cofins:.1768,pis:.0383,cpp:0,    ipi:0,icms:0,iss:.41},
+    {max:1800000, aliq:.14, ded:39780,  irpj:.185,csll:.19, cofins:.1768,pis:.0383,cpp:0,    ipi:0,icms:0,iss:.41},
+    {max:3600000, aliq:.22, ded:183780, irpj:.185,csll:.19, cofins:.1768,pis:.0383,cpp:0,    ipi:0,icms:0,iss:.41},
+    {max:4800000, aliq:.33, ded:828000, irpj:.185,csll:.19, cofins:.1768,pis:.0383,cpp:0,    ipi:0,icms:0,iss:.41}]},
+  servicos5:{nome:'Anexo V — Serviços (fator R)',temIcms:false,temIpi:false,temIss:true,temMono:false,faixas:[
+    {max:180000,  aliq:.155,ded:0,      irpj:.25, csll:.15, cofins:.141, pis:.0305,cpp:.2885,ipi:0,icms:0,iss:.14},
+    {max:360000,  aliq:.18, ded:4500,   irpj:.23, csll:.15, cofins:.141, pis:.0305,cpp:.2785,ipi:0,icms:0,iss:.17},
+    {max:720000,  aliq:.195,ded:9900,   irpj:.24, csll:.15, cofins:.1492,pis:.0323,cpp:.2385,ipi:0,icms:0,iss:.19},
+    {max:1800000, aliq:.205,ded:17100,  irpj:.21, csll:.15, cofins:.1574,pis:.0341,cpp:.2385,ipi:0,icms:0,iss:.21},
+    {max:3600000, aliq:.23, ded:62100,  irpj:.23, csll:.125,cofins:.141, pis:.0305,cpp:.2385,ipi:0,icms:0,iss:.235},
+    {max:4800000, aliq:.305,ded:540000, irpj:.35, csll:.155,cofins:.1644,pis:.0356,cpp:.295, ipi:0,icms:0,iss:0}]}
+};
+const PIM=0.001104, CFM=0.005096;
+let nxtId=1, atividades=[];
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+function switchTab(id,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+function getFaixa(k,a){const fs=TAB[k].faixas;for(let i=0;i<fs.length;i++)if(a<=fs[i].max)return{idx:i+1,f:fs[i]};return{idx:6,f:fs[5]};}
+function aliqEf(f,a){return a>0?((a*f.aliq)-f.ded)/a:0;}
+function fm(v){return v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function p4(v){return(v*100).toFixed(4)+'%';}
+function p2(v){return(v*100).toFixed(2)+'%';}
+function parseBR(s){if(!s)return 0;return parseFloat(s.replace(/\./g,'').replace(',','.'))||0;}
+
+// ── APURAÇÃO ──────────────────────────────────────────────────────────────────
+function addAtividade(){
+  const id=nxtId++;
+  atividades.push({id,k:'comercio',fat:0,sub:0,mono:0,ci:atividades.length%CORES.length});
+  renderAtividades();recalc();
+}
+function remAtividade(id){atividades=atividades.filter(a=>a.id!==id);renderAtividades();recalc();}
+function updAtividade(id,f,v){
+  const a=atividades.find(x=>x.id===id);if(!a)return;
+  a[f]=v;if(f==='k')renderAtividades();recalc();
+}
+function renderAtividades(){
+  const c=document.getElementById('anx-cont');
+  if(!atividades.length){c.innerHTML='<div class="empty-state">Nenhuma atividade adicionada.</div>';return;}
+  c.innerHTML=atividades.map(a=>{
+    const cor=CORES[a.ci],tab=TAB[a.k];
+    const opts=Object.keys(TAB).map(k=>`<option value="${k}"${a.k===k?' selected':''}>${TAB[k].nome}</option>`).join('');
+    const mf=tab.temMono?`<div class="mono-fields">
+      <div class="field-row"><label class="field-label">Vendas c/ subst. tributária (R$)</label>
+        <input type="number" placeholder="0,00" value="${a.sub||''}" oninput="updAtividade(${a.id},'sub',parseFloat(this.value)||0)"></div>
+      <div class="field-row"><label class="field-label">Vendas monofásicas PIS/COFINS (R$)</label>
+        <input type="number" placeholder="0,00" value="${a.mono||''}" oninput="updAtividade(${a.id},'mono',parseFloat(this.value)||0)"></div>
+    </div>`:'';
+    return `<div class="atividade-block" style="border-color:${cor}40">
+      <div class="atividade-header">
+        <div class="color-dot" style="background:${cor}"></div>
+        <select style="flex:1;min-width:200px" onchange="updAtividade(${a.id},'k',this.value)">${opts}</select>
+        <input type="number" placeholder="Faturamento do mês (R$)" value="${a.fat||''}" style="width:190px" oninput="updAtividade(${a.id},'fat',parseFloat(this.value)||0)">
+        ${atividades.length>1?`<button class="btn btn-remove" onclick="remAtividade(${a.id})">✕ Remover</button>`:''}
+      </div>${mf}</div>`;
+  }).join('');
+}
+function buildRows(aq,f,fat,sub,mono,hl,rba,k,rbt12){
+  // aq    = alíquota efetiva (calculada com RBT12 e faixa do RBT12)
+  // rba   = receita acumulada no ano-calendário (critério do sublimite ICMS/ISS)
+  // k     = chave do anexo
+  // rbt12 = RBT12 completo (base para cálculo dual de ICMS/ISS)
+  const SUBLIMITE=3600000;
+  const bi=fat-(sub||0),fsm=fat-(mono||0);
+
+  // ── CÁLCULO DUAL ─────────────────────────────────────────────────────────
+  // Conforme Memória de Cálculo do PGDAS (quando RBT12 > 3.600.000 e RBA <= 3.600.000):
+  // • Federais (IRPJ/CSLL/COFINS/PIS/CPP/IPI): faixa 6 (do RBT12), alíquota aq normal
+  // • ICMS/ISS: SEMPRE pela última faixa com ICMS/ISS > 0 (faixa 5 do mesmo anexo)
+  //   Fórmula ICMS: [(RBT12 × aliq_5ªfaixa − ded_5ªfaixa) / RBT12] × icms%_5ªfaixa
+  // Quando RBT12 <= 3.600.000: ICMS/ISS calculados normalmente com faixa do RBT12
+  // Quando RBA > 3.600.000: ICMS/ISS fora do DAS (independente do RBT12)
+  const isDual=!!(rbt12&&rbt12>SUBLIMITE&&k&&TAB[k]&&(rba===null||rba===undefined||rba<=SUBLIMITE));
+  let icmsRate=0,issRate=0,aqICMS=aq;
+  let icmsNoDAS=false,issNoDAS=false;
+
+  if(isDual){
+    // Faixa 5: última faixa do anexo com ICMS ou ISS > 0
+    const fxs=TAB[k].faixas;
+    const fUltIcms=[...fxs].reverse().find(fx=>fx.icms>0);
+    const fUltIss =[...fxs].reverse().find(fx=>fx.iss>0);
+    const fUlt=fUltIcms||fUltIss||fxs[fxs.length-2]||fxs[0];
+    // aqICMS = (RBT12 × aliq_faixa5 - ded_faixa5) / RBT12  — igual para ICMS e ISS (mesma faixa)
+    aqICMS=rbt12>0?Math.max(0,(rbt12*fUlt.aliq-fUlt.ded)/rbt12):0;
+    icmsRate=fUlt.icms; issRate=fUlt.iss;
+    icmsNoDAS=icmsRate>0; issNoDAS=issRate>0;
+  } else {
+    // ICMS/ISS calculados normalmente pela faixa do RBT12
+    icmsRate=f.icms; issRate=f.iss;
+    // Quando RBA > sublimite: ICMS/ISS excluídos do DAS
+    const dentroSublimite=(rba===null||rba===undefined||rba<=SUBLIMITE);
+    icmsNoDAS=icmsRate>0&&dentroSublimite;
+    issNoDAS =issRate>0 &&dentroSublimite;
+  }
+
+  const im=[
+    {n:'IRPJ',     p:f.irpj,  v:aq*f.irpj*fat,       hl:false,t:'irpj'},
+    {n:'CSLL',     p:f.csll,  v:aq*f.csll*fat,       hl:false,t:'csll'},
+    {n:'COFINS',   p:f.cofins,v:aq*f.cofins*fsm,     hl:false,t:'cofins'},
+    {n:'PIS/Pasep',p:f.pis,   v:aq*f.pis*fsm,        hl:false,t:'pis'},
+    {n:'CPP',      p:f.cpp,   v:aq*f.cpp*fat,        hl:false,t:'cpp'},
+  ];
+  if(f.ipi>0)   im.push({n:'IPI', p:f.ipi,   v:aq*f.ipi*fat,       hl:false,t:'ipi'});
+  if(icmsNoDAS) im.push({n:'ICMS',p:icmsRate,v:aqICMS*icmsRate*bi,  hl,t:'icms',dual:isDual});
+  if(issNoDAS)  im.push({n:'ISS', p:issRate, v:aqICMS*issRate*fat,  hl,t:'iss', dual:isDual});
+  if(mono>0){
+    im.push({n:'PIS monofásico',  p:PIM,v:PIM*mono,hl:false,t:'pm',mono:true});
+    im.push({n:'COFINS monofásico',p:CFM,v:CFM*mono,hl:false,t:'cm',mono:true});
+  }
+  const tot=im.reduce((s,x)=>s+x.v,0);
+  // Alíquota total = parte federal (aq) + parte ICMS/ISS (se dual, usa aqICMS com percentuais faixaRBA)
+  const aliqTotal=isDual
+    ?aq+(icmsNoDAS?aqICMS*icmsRate:0)+(issNoDAS?aqICMS*issRate:0)
+    :aq;
+  const rows=im.map(i=>{
+    const tr=i.hl?(i.t==='icms'?'hl-icms':'hl-iss'):'';
+    const bg=i.hl?`<span class="badge ${i.t==='icms'?'b-blue':'b-green'}">${i.t.toUpperCase()}</span>`:'';
+    const mt=i.mono?`<span class="badge b-amber">monofásico</span>`:'';
+    // Percentual efetivo: mono=fixo, dual=usa aqICMS, normal=usa aq
+    const ef=i.mono?p2(i.p):(i.dual?p2(i.p*aqICMS):p2(i.p*aq));
+    return `<tr class="${tr}"><td>${i.n}${bg}${mt}</td><td class="r">${ef}</td><td class="r">R$ ${fm(i.v)}</td></tr>`;
+  }).join('');
+  return{
+    rows:rows+`<tr style="border-top:1px solid var(--blue-light)"><td style="font-weight:500">Total</td><td class="r" style="font-weight:500">${p4(aliqTotal)}</td><td class="r" style="font-weight:500">R$ ${fm(tot)}</td></tr>`,
+    tot,aliqTotal
+  };
+}
+function recalc(){
+  const mi=document.getElementById('sel-mes').selectedIndex;
+  const ra=parseFloat(document.getElementById('rec-acum').value)||0;
+  const area=document.getElementById('res-apuracao');
+  const mn=MESES[mi];
+  const rba=parseFloat(document.getElementById('rec-ano').value)||null;
+  if(!atividades.length||!ra){area.innerHTML='<div class="empty-state">Preencha a RBT12 e adicione ao menos uma atividade.</div>';return;}
+  const ft=atividades.reduce((s,a)=>s+a.fat,0);
+  if(!ft){area.innerHTML='<div class="empty-state">Preencha o faturamento de ao menos uma atividade.</div>';return;}
+  let ch='',tg=0;
+  const sublimiteInfo=rba!==null?(rba<=3600000
+    ?`<div style="background:var(--blue-bg);border-radius:var(--radius);padding:6px 10px;font-size:11px;color:var(--blue-text);margin-bottom:10px">ICMS/ISS <strong>dentro do DAS</strong> — Receita acum. no ano (R$ ${fm(rba)}) ≤ R$ 3.600.000</div>`
+    :`<div class="alert" style="margin-bottom:10px">⚠ Receita acum. no ano (R$ ${fm(rba)}) > R$ 3.600.000 — ICMS/ISS calculados pelo <strong>método dual</strong> (federais pela faixa do RBT12 · ICMS/ISS pela faixa do ano-calendário)</div>`):'';
+  for(const a of atividades){
+    if(!a.fat)continue;
+    const cor=CORES[a.ci],tab=TAB[a.k];
+    const{idx,f}=getFaixa(a.k,ra);const aq=aliqEf(f,ra);
+    const{rows,tot,aliqTotal}=buildRows(aq,f,a.fat,a.sub,a.mono,false,rba,a.k,ra);tg+=tot;
+    const si=tab.temMono&&a.sub>0?`<span class="badge b-amber">subst: R$ ${fm(a.sub)}</span>`:'';
+    const mi2=tab.temMono&&a.mono>0?`<span class="badge b-amber">monof: R$ ${fm(a.mono)}</span>`:'';
+    ch+=`<div class="sub-section"><div class="sub-section-title" style="color:${cor}"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${cor};margin-right:6px;vertical-align:middle"></span>${tab.nome} — R$ ${fm(a.fat)} ${si}${mi2}<span class="badge b-purple" style="margin-left:6px">Faixa ${idx}</span></div><table><thead><tr><th style="width:40%">Imposto</th><th class="r" style="width:30%">% efetiva</th><th class="r">Valor (R$)</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+  const ac=ft>0?tg/ft:0;
+  area.innerHTML=`
+    <div style="margin-bottom:1.5rem"><div class="sec-title">Resumo — ${mn}</div>
+      <div class="grid-4">
+        <div class="metric"><div class="metric-label">Faturamento total</div><div class="metric-value">R$ ${fm(ft)}</div></div>
+        <div class="metric"><div class="metric-label">RBT12 informada</div><div class="metric-value">R$ ${fm(ra)}</div></div>
+        <div class="metric"><div class="metric-label">Total Simples</div><div class="metric-value blue">R$ ${fm(tg)}</div></div>
+        <div class="metric"><div class="metric-label">Alíq. média efetiva</div><div class="metric-value blue">${p4(ac)}</div></div>
+      </div></div>
+    <div style="margin-bottom:1.5rem"><div class="sec-title">Detalhamento — ${mn}</div><div class="card">${sublimiteInfo}${ch}</div></div>`;
+}
+
+// ── PGDAS: LEITURA LOCAL COM PDF.JS ──────────────────────────────────────────
+function handleDrop(e){
+  e.preventDefault();document.getElementById('drop-zone').classList.remove('over');
+  const f=e.dataTransfer.files[0];if(f&&f.type==='application/pdf')handleFile(f);
+}
+
+async function handleFile(file){
+  if(!file)return;
+  const area=document.getElementById('res-pgdas');
+  area.innerHTML=`<div class="loading"><div class="spinner"></div><span>Lendo o PDF localmente...</span></div>`;
+  try{
+    const arrayBuffer=await file.arrayBuffer();
+    const pdf=await pdfjsLib.getDocument({data:arrayBuffer}).promise;
+    let fullText='';
+    for(let p=1;p<=pdf.numPages;p++){
+      const page=await pdf.getPage(p);
+      const content=await page.getTextContent();
+      // Preservar layout juntando itens com espaço ou newline por posição Y
+      const items=content.items;
+      let lastY=null;
+      for(const item of items){
+        if(lastY!==null && Math.abs(item.transform[5]-lastY)>3) fullText+='\n';
+        fullText+=item.str+' ';
+        lastY=item.transform[5];
+      }
+      fullText+='\n---PAGINA---\n';
+    }
+    const dados=parsePgdas(fullText);
+    if(!dados){
+      area.innerHTML=`<div class="alert">⚠ Não foi possível identificar os campos do PGDAS neste PDF. Verifique se é um extrato PGDAS-D válido.</div>`;
+      return;
+    }
+    renderPgdas(dados);
+  }catch(err){
+    area.innerHTML=`<div class="alert">⚠ Erro ao ler o PDF: ${err.message}</div>`;
+  }
+}
+
+// ── PARSER DO TEXTO DO PGDAS ──────────────────────────────────────────────────
+
+// ── PARSER DO PGDAS — extrai dados e histórico mensal ────────────────────────
+function parsePgdas(txt){
+  const t=txt.replace(/\r/g,' ').replace(/[ \t]+/g,' ');
+
+  // CNPJ
+  let cnpj=null;
+  const cnpjEstM=t.match(/CNPJ\s*Estabelecimento[:\s]*([0-9]{2}[\.\s]?[0-9]{3}[\.\s]?[0-9]{3}\/[0-9]{4}[-][0-9]{2})/i);
+  const cnpjBM=t.match(/CNPJ\s*B[aá]sico[:\s]*([0-9]{2}[\.\s]?[0-9]{3}[\.\s]?[0-9]{3})/i);
+  if(cnpjEstM) cnpj=cnpjEstM[1].trim();
+  else if(cnpjBM) cnpj=cnpjBM[1].trim();
+
+  // Nome
+  let empresa=null;
+  const nomeM=t.match(/Nome\s*Empresarial[:\s]+([A-ZÀ-Ú][^\n]{2,60})/i);
+  if(nomeM) empresa=nomeM[1].trim().replace(/\s+/g,' ');
+
+  // UF / Município
+  let uf=null,municipio=null;
+  const ufM=t.match(/UF[:\s]*([A-Z]{2})/);
+  if(ufM) uf=ufM[1];
+  const munM=t.match(/Munic[íi]pio[:\s]*([A-ZÀ-Ú][A-ZÀ-Úa-zà-ú\s]{2,40})/i);
+  if(munM) municipio=munM[1].trim().replace(/\s+/g,' ');
+
+  // Competência
+  let competencia_mes=null,competencia_ano=null;
+  const paM=t.match(/Per[íi]odo\s*de\s*Apura[çc][ãa]o[^:]*:\s*([0-9]{2})\/([0-9]{4})/i);
+  if(paM){competencia_mes=parseInt(paM[1]);competencia_ano=parseInt(paM[2]);}
+
+  // RPA
+  let rpa=null;
+  const rpaP=[
+    /Receita\s*Bruta\s*do\s*PA[^0-9]*([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2})\s*(?:0,00\s*)?([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2})/i,
+    /Receita\s*Bruta\s*do\s*PA\s*[-–]\s*Competência[^0-9]*([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2})/i,
+  ];
+  for(const p of rpaP){const m=t.match(p);if(m){rpa=parseBR(m[1]);break;}}
+
+  // RBT12
+  let rbt12=null;
+  const rbt12M=t.match(/receita\s*bruta\s*acumulada\s*nos\s*doze\s*meses\s*anteriores\s*ao\s*PA\s*[\r\n\s]*\(RBT12\)[^0-9]*([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2})/i);
+  if(rbt12M) rbt12=parseBR(rbt12M[1]);
+  if(!rbt12){const r2=t.match(/\(RBT12\)[^0-9\n]*([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2})/i);if(r2)rbt12=parseBR(r2[1]);}
+
+  // RBA — Receita Bruta Acumulada no ano-calendário corrente (seção 2.1)
+  // Usada EXCLUSIVAMENTE para verificar o sublimite de R$ 3.600.000 do ICMS/ISS
+  let rba=null;
+  const rbaM=t.match(/receita\s*bruta\s*acumulada\s*no\s*ano[\s-]*calend[aá]rio\s*corrente\s*(?:\(RBA\))?[^0-9]*([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2})/i)
+          || t.match(/\(RBA\)[^0-9\n]*([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2})/i);
+  if(rbaM) rba=parseBR(rbaM[1]);
+
+  // Total DAS
+  let total_das=null;
+  const dasP=[
+    /Principal\s+([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2})\s+Multa/i,
+    /Total\s+([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2})\s*(?:\n|$)/m,
+  ];
+  for(const p of dasP){const m=t.match(p);if(m){total_das=parseBR(m[1]);if(total_das>0)break;}}
+
+  // ── HISTÓRICO MENSAL (seção 2.2) ──────────────────────────────────────────
+  const historico={};
+  const histRe=/([0-9]{2}\/[0-9]{4})\s+([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2})/g;
+  const blocoHist=t.match(/2\.2\)[^\n]*\n([\s\S]*?)(?=2\.[3-9]\)|3\)|$)/i);
+  const textoHist=blocoHist?blocoHist[1]:t;
+  let hm;
+  while((hm=histRe.exec(textoHist))!==null){
+    const chave=hm[1];
+    const val=parseBR(hm[2]);
+    if(!historico[chave]) historico[chave]=val;
+  }
+
+  // ── FOLHA DE SALÁRIOS (seção 2.3) ─────────────────────────────────────────
+  // Extrai histórico mensal da folha e calcula acumulado
+  const folhaHistorico={};
+  let folha_acumulada=0;
+  // Tentar localizar a seção 2.3 de várias formas
+  const blocoFolha=t.match(/2\.3\)[^\n]*\n([\s\S]*?)(?=2\.[4-9]\)|3\)|$)/i)
+                || t.match(/Folha\s*de\s*Sal[aá]rios\s*Anteriores[^\n]*\n([\s\S]*?)(?=Fator\s*r|2\.[4-9]\)|3\)|$)/i);
+  if(blocoFolha){
+    const tf=blocoFolha[1];
+    if(!/nenhuma/i.test(tf)){
+      // Capturar pares MM/AAAA + valor, incluindo formatos com espaços variáveis
+      const folhaRe=/([0-9]{2}\/[0-9]{4})\s+([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2})/g;
+      let fm2;
+      while((fm2=folhaRe.exec(tf))!==null){
+        const chave=fm2[1];
+        const val=parseBR(fm2[2]);
+        if(!folhaHistorico[chave]) folhaHistorico[chave]=val;
+      }
+      folha_acumulada=Object.values(folhaHistorico).reduce((s,v)=>s+v,0);
+    }
+  }
+
+  // ── FATOR R (seção 2.4) ────────────────────────────────────────────────────
+  // Identifica se a atividade está sujeita ao Fator R e extrai o valor já calculado
+  let fatorR_aplica=false;
+  let fatorR_valor=null;
+  const blocoFatorR=t.match(/2\.4\)[^\n]*\n([\s\S]*?)(?=2\.[5-9]\)|3\)|$)/i);
+  if(blocoFatorR){
+    const tf=blocoFatorR[1];
+    if(/n[ãa]o\s*se\s*aplica/i.test(tf)){
+      fatorR_aplica=false;
+    } else {
+      fatorR_aplica=true;
+      // Tenta capturar o valor em vários formatos:
+      // "Fator r = 29,45" | "Fator r = 29,4500%" | "29,45 %" | "0,2945"
+      const vrM=tf.match(/Fator\s*r\s*=\s*([0-9]{1,3}(?:[.,][0-9]{1,4})?)/i)
+             || tf.match(/([0-9]{1,3},[0-9]{2,4})\s*%/);
+      if(vrM){
+        const raw=parseBR(vrM[1]);
+        // Se > 1, é percentual (ex: 29,45) → dividir por 100
+        // Se ≤ 1, já é decimal (ex: 0,2945)
+        fatorR_valor = raw>1 ? raw/100 : raw;
+      }
+    }
+  }
+
+  // ── ATIVIDADES ────────────────────────────────────────────────────────────
+  const atividades=[];
+  const blocoRe=/Valor\s+do\s+D[eé]bito\s+por\s+Tributo[^\n]*\n([\s\S]*?)(?=Valor\s+do\s+D[eé]bito\s+por\s+Tributo|Informa[çc][õo]es\s+por\s+Estabelecimento|Total\s+Geral|$)/gi;
+  let bm;
+  while((bm=blocoRe.exec(t))!==null){
+    const bloco=bm[1];
+    const bl=bloco.toLowerCase();
+    let anexo_key='comercio',descricao='Revenda de mercadorias',sujeito_fator_r=false;
+    if(bl.includes('industria')||bl.includes('indústria')||bl.includes('fabricaç')){
+      anexo_key='industria';descricao='Indústria/Fabricação';
+    } else if(bl.includes('serviç')||bl.includes('servic')||bl.includes('prestação')){
+      descricao='Prestação de serviços';
+      if(bl.includes('construç')||bl.includes('vigilância')||bl.includes('limpeza')||bl.includes('conservaç')){
+        anexo_key='servicos3iv';
+      } else {
+        // Atividade de serviços: verificar se é sujeita ao Fator R (seção 2.4)
+        // O anexo real (III ou V) será definido em renderPgdas após calcular o Fator R
+        sujeito_fator_r=fatorR_aplica;
+        // Ponto de partida: se Fator R aplica, começa em V (será corrigido para III se ≥ 28%)
+        // Se não aplica, tenta inferir do contexto (padrão: III)
+        anexo_key=fatorR_aplica?'servicos5':'servicos3';
+      }
+    }
+    const temSubst=/substitui[çc][ãa]o\s*tribut[aá]ria/i.test(bloco)&&!/sem\s+substitui[çc][ãa]o/i.test(bloco);
+    let receita=0;
+    const recM=bloco.match(/Receita\s*Bruta\s*Informada[^0-9]*([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2})/i);
+    if(recM)receita=parseBR(recM[1]);
+    const valRe=/([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2})\s+([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2})\s+([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2})\s+([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2})\s+([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2})\s+([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2})\s+([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2})\s+([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2})/;
+    const valM=bloco.match(valRe);
+    if(!valM||!receita)continue;
+    atividades.push({
+      descricao,anexo_key,sujeito_fator_r,receita,tem_subst:temSubst,
+      irpj:parseBR(valM[1]),csll:parseBR(valM[2]),cofins:parseBR(valM[3]),
+      pis:parseBR(valM[4]),cpp:parseBR(valM[5]),icms:parseBR(valM[6]),
+      ipi:parseBR(valM[7]),iss:parseBR(valM[8])
+    });
+  }
+  // Fallback total geral
+  if(!atividades.length&&rpa&&rbt12){
+    const totalRe=/Total\s+do\s+D[eé]bito\s+(?:Exig[íi]vel|Declarado)[^0-9\n]*([0-9,\.]+)\s+([0-9,\.]+)\s+([0-9,\.]+)\s+([0-9,\.]+)\s+([0-9,\.]+)\s+([0-9,\.]+)\s+([0-9,\.]+)\s+([0-9,\.]+)\s+([0-9,\.]+)/i;
+    const tm=t.match(totalRe);
+    if(tm){
+      const icmsVal=parseBR(tm[6]),issVal=parseBR(tm[8]);
+      atividades.push({descricao:'Atividade principal',
+        anexo_key:issVal>0&&icmsVal===0?'servicos3':'comercio',
+        sujeito_fator_r:false,receita:rpa,tem_subst:false,
+        irpj:parseBR(tm[1]),csll:parseBR(tm[2]),cofins:parseBR(tm[3]),
+        pis:parseBR(tm[4]),cpp:parseBR(tm[5]),icms:icmsVal,
+        ipi:parseBR(tm[7]),iss:issVal});
+    }
+  }
+
+  if(!rpa||!rbt12||!competencia_mes)return null;
+  return{empresa,cnpj,uf,municipio,competencia_mes,competencia_ano,rpa,rbt12,rba,total_das,
+         atividades,historico,folhaHistorico,folha_acumulada,fatorR_aplica,fatorR_valor};
+}
+
+// ── RENDERIZAÇÃO DO RESULTADO PGDAS ──────────────────────────────────────────
+function renderPgdas(d){
+  const area=document.getElementById('res-pgdas');
+  if(!d||!d.atividades||!d.atividades.length){
+    area.innerHTML='<div class="alert">⚠ Não foi possível identificar os dados do PGDAS.</div>';return;
+  }
+
+  const mc=d.competencia_mes-1;
+  const mp=(mc+1)%12;
+  const ay=mc===11?d.competencia_ano+1:d.competencia_ano;
+  const nc=MESES[mc]+'/'+d.competencia_ano;
+  const np=MESES[mp]+'/'+ay;
+
+  const rbt12=d.rbt12||0, rpa=d.rpa||0;
+  const aliqC=d.total_das&&rpa?d.total_das/rpa:0;
+  const folha_acum=d.folha_acumulada||0;
+  const fatorR_aplica=d.fatorR_aplica||false;
+
+  // ── FATOR R: calcular percentual e definir anexo correto ─────────────────
+  let fatorR_pct=null, fatorR_html='', fatorR_fonte='';
+
+  if(fatorR_aplica){
+    // PRIORIDADE 1: usar o valor já informado pelo PGDAS na seção 2.4
+    if(d.fatorR_valor!==null && d.fatorR_valor>0){
+      fatorR_pct = d.fatorR_valor;
+      fatorR_fonte = 'Valor informado diretamente na seção 2.4 do extrato PGDAS';
+    }
+    // PRIORIDADE 2: calcular da folha (seção 2.3) ÷ receita, com proporcionalidade
+    else if(folha_acum>0 && rbt12>0){
+      const nMesesFolha=Object.keys(d.folhaHistorico||{}).length;
+      const nMesesReceita=Object.keys(d.historico||{}).length;
+      if(nMesesReceita<12 && nMesesReceita>0){
+        // Empresa com menos de 12 meses: usar receita proporcional (soma dos meses disponíveis)
+        const receitaProporcional=Object.values(d.historico).reduce((s,v)=>s+v,0);
+        fatorR_pct = receitaProporcional>0 ? folha_acum/receitaProporcional : 0;
+        fatorR_fonte = `Calculado proporcionalmente (${nMesesReceita} meses de atividade): Folha ÷ Receita acumulada do período`;
+      } else {
+        fatorR_pct = folha_acum/rbt12;
+        fatorR_fonte = 'Calculado: Folha de salários acumulada ÷ RBT12';
+      }
+    }
+    // PRIORIDADE 3: sem dados suficientes
+    else {
+      fatorR_pct = 0;
+      fatorR_fonte = '⚠ Folha de salários não encontrada na seção 2.3 e valor não disponível na seção 2.4';
+    }
+
+    const fatorR_anexo = fatorR_pct>=0.28 ? 'servicos3' : 'servicos5';
+    // Corrigir anexo_key de TODAS as atividades sujeitas ao Fator R
+    for(const at of d.atividades){
+      if(at.sujeito_fator_r) at.anexo_key=fatorR_anexo;
+    }
+
+    const resLabel = fatorR_pct>=0.28
+      ? `<strong style="color:var(--blue)">≥ 28% → ${TAB['servicos3'].nome}</strong>`
+      : `<strong style="color:var(--amber)">< 28% → ${TAB['servicos5'].nome}</strong>`;
+    const borderC = fatorR_pct>=0.28 ? 'var(--blue-mid)' : 'var(--amber-mid)';
+    const bgC = fatorR_pct>=0.28 ? 'var(--blue-bg)' : 'var(--amber-bg)';
+    const tcC = fatorR_pct>=0.28 ? 'var(--blue-text)' : 'var(--amber-text)';
+
+    // Linha de folha — só mostra se calculamos nós mesmos (não se veio direto do extrato)
+    const folhaLinhas = d.fatorR_valor!==null && d.fatorR_valor>0 ? '' : `
+        <tr><td style="color:var(--text2)">Folha de salários acumulada</td><td class="r">R$ ${fm(folha_acum)}</td></tr>
+        <tr><td style="color:var(--text2)">Receita bruta acumulada (RBT12)</td><td class="r">R$ ${fm(rbt12)}</td></tr>
+        <tr style="background:var(--blue-bg)"><td style="color:var(--blue-text)">Fórmula: Folha ÷ Receita</td><td class="r" style="color:var(--blue-text);font-size:11px">R$ ${fm(folha_acum)} ÷ R$ ${fm(rbt12)}</td></tr>`;
+
+    const semDados = fatorR_pct===0 && !(d.fatorR_valor>0) && !(folha_acum>0)
+      ? `<div class="alert" style="margin-top:.75rem">⚠ Não foi possível obter o Fator R. Verifique se o extrato contém a seção 2.3 (Folha de Salários) ou se o valor está na seção 2.4.</div>` : '';
+
+    fatorR_html=`
+    <div class="card" style="margin-bottom:1rem;border-left:3px solid ${borderC}">
+      <div class="sec-title">Fator R — Definição do Anexo</div>
+      <table style="font-size:12px"><tbody>
+        <tr><td style="color:var(--text2);width:55%">Atividade sujeita ao Fator R</td><td class="r"><span class="badge b-blue">Sim — conforme seção 2.4 do extrato</span></td></tr>
+        <tr><td style="color:var(--text2)">Fonte do Fator R</td><td class="r" style="font-size:11px;color:var(--text2)">${fatorR_fonte}</td></tr>
+        ${folhaLinhas}
+        <tr style="background:${bgC};border-top:1px solid var(--border)"><td style="color:${tcC};font-weight:500">Fator R</td><td class="r" style="font-size:18px;font-weight:500;color:${tcC}">${p4(fatorR_pct)}</td></tr>
+        <tr><td style="font-weight:500">Enquadramento</td><td class="r">${resLabel}</td></tr>
+        <tr style="border-top:1px solid var(--border);background:var(--bg2)"><td style="font-weight:500">Anexo definido para o cálculo</td><td class="r" style="font-weight:500;color:${tcC}">${TAB[fatorR_anexo].nome}</td></tr>
+      </tbody></table>
+      ${semDados}
+    </div>`;
+  } else {
+    fatorR_html=`
+    <div style="background:var(--gray-bg);border-radius:var(--radius);padding:8px 12px;font-size:12px;color:var(--gray-text);margin-bottom:1rem;display:flex;gap:8px;align-items:center">
+      <span>ⓘ</span><span>Atividade <strong>não sujeita ao Fator R</strong> (seção 2.4 do extrato) — Anexo definido diretamente pelo tipo de atividade.</span>
+    </div>`;
+  }
+
+  // ── RBT12 MÓVEL ───────────────────────────────────────────────────────────
+  const mesAntigo_num=String(d.competencia_mes).padStart(2,'0');
+  const anoAntigo=d.competencia_ano-1;
+  const chaveAntigo=`${mesAntigo_num}/${anoAntigo}`;
+  const receitaExcluida=d.historico[chaveAntigo]||null;
+  let rbt12p, semHistorico=false;
+  if(receitaExcluida!==null){
+    rbt12p=rbt12-receitaExcluida+rpa;
+  } else {
+    rbt12p=rbt12+rpa; semHistorico=true;
+  }
+
+  // Anexo principal (após correção pelo Fator R)
+  const k0=d.atividades[0]?.anexo_key||'comercio';
+  const{idx:fC,f:fFaixa}=getFaixa(k0,rbt12);
+  const aliqEfComp=aliqEf(fFaixa,rbt12);
+  const{idx:fP,f:fFaixaP}=getFaixa(k0,rbt12p);
+  const aliqEfProx=aliqEf(fFaixaP,rbt12p);
+
+  // ── MEMÓRIA DE CÁLCULO RBT12 MÓVEL ────────────────────────────────────────
+  // Aviso de sublimite para exibição na memória de cálculo
+  const rba=d.rba||null;
+  const SUBLIMITE=3600000;
+  const sublimiteAviso = rba!==null
+    ? (rba<=SUBLIMITE
+        ? `<tr style="background:var(--blue-bg)"><td style="color:var(--blue-text)">Receita acum. no ano-calendário (RBA)</td><td class="r" style="color:var(--blue-text)">R$ ${fm(rba)} <span style="font-size:10px;font-weight:500">✓ ≤ 3.600.000 — ICMS/ISS no DAS</span></td></tr>`
+        : `<tr style="background:var(--amber-bg)"><td style="color:var(--amber-text)">Receita acum. no ano-calendário (RBA)</td><td class="r" style="color:var(--amber-text)">R$ ${fm(rba)} <span style="font-size:10px;font-weight:500">⚠ > 3.600.000 — método dual ICMS/ISS</span></td></tr>`)
+    : `<tr><td style="color:var(--text2)">Receita acum. no ano-calendário (RBA)</td><td class="r" style="color:var(--text3);font-size:11px">não encontrada no extrato</td></tr>`;
+
+  const passosHtml=`
+  <div class="card" style="margin-bottom:1rem;border-left:3px solid var(--amber-mid)">
+    <div class="sec-title">Memória de cálculo — RBT12 Móvel</div>
+    <table style="font-size:12px"><tbody>
+      <tr><td style="color:var(--text2);width:55%">Competência apurada</td><td class="r" style="font-weight:500">${nc}</td></tr>
+      <tr><td style="color:var(--text2)">Anexo utilizado no cálculo</td><td class="r" style="font-weight:500">${TAB[k0]?.nome||k0}</td></tr>
+      <tr><td style="color:var(--text2)">Receita da competência (RPA)</td><td class="r">R$ ${fm(rpa)}</td></tr>
+      <tr><td style="color:var(--text2)">RBT12 do extrato</td><td class="r">R$ ${fm(rbt12)}</td></tr>
+      ${sublimiteAviso}
+      <tr style="background:var(--amber-bg)"><td style="color:var(--amber-text)">Receita excluída (${chaveAntigo})</td><td class="r" style="color:var(--amber-text);font-weight:500">${receitaExcluida!==null?'− R$ '+fm(receitaExcluida):'⚠ não encontrada no histórico'}</td></tr>
+      <tr style="background:var(--blue-bg)"><td style="color:var(--blue-text)">Receita adicionada (${nc})</td><td class="r" style="color:var(--blue-text);font-weight:500">+ R$ ${fm(rpa)}</td></tr>
+      <tr style="border-top:1px solid var(--blue-mid)"><td style="font-weight:500">Novo RBT12 projetado (${np})</td><td class="r" style="font-weight:500;font-size:14px">R$ ${fm(rbt12p)}</td></tr>
+      <tr><td style="color:var(--text2)">Faixa encontrada</td><td class="r"><span class="badge b-purple">Faixa ${fP}</span></td></tr>
+      <tr><td style="color:var(--text2)">Alíquota nominal</td><td class="r">${(fFaixaP.aliq*100).toFixed(2)}%</td></tr>
+      <tr><td style="color:var(--text2)">Parcela dedutível</td><td class="r">R$ ${fm(fFaixaP.ded)}</td></tr>
+      <tr style="background:var(--blue-bg)"><td style="color:var(--blue-text);font-weight:500">Fórmula aplicada</td><td class="r" style="color:var(--blue-text);font-size:11px">(${fm(rbt12p)} × ${(fFaixaP.aliq*100).toFixed(2)}% − ${fm(fFaixaP.ded)}) ÷ ${fm(rbt12p)}</td></tr>
+      <tr style="border-top:2px solid var(--blue-mid)"><td style="font-weight:500;color:var(--blue)">Alíquota efetiva projetada (${np})</td><td class="r" style="font-weight:500;font-size:16px;color:var(--blue-mid)">${p4(aliqEfProx)}</td></tr>
+    </tbody></table>
+    ${semHistorico?'<div class="alert" style="margin-top:.75rem">⚠ Histórico mensal não encontrado no PDF. O RBT12 projetado pode estar impreciso.</div>':''}
+  </div>`;
+
+  // ── DETALHAMENTO POR IMPOSTO — PRÓXIMO MÊS ────────────────────────────────
+  let atHtml='',icmsP=0,issP=0,temIcms=false,temIss=false;
+  const anexosVistos={};
+  for(const at of d.atividades){
+    const k=at.anexo_key||'comercio';
+    if(!anexosVistos[k]) anexosVistos[k]={receitas:[],temSubst:false};
+    anexosVistos[k].receitas.push(at.receita||0);
+    if(at.tem_subst) anexosVistos[k].temSubst=true;
+  }
+  for(const [k,grupo] of Object.entries(anexosVistos)){
+    const tab=TAB[k]||TAB.comercio;
+    const{idx:idxP,f:fp}=getFaixa(k,rbt12p);
+    const{idx:idxC}=getFaixa(k,rbt12);
+    const aqp=aliqEf(fp,rbt12p);
+    // Sublimite: ICMS/ISS no DAS apenas se receita acumulada no ano (RBA) <= 3.600.000
+    // RBT12 é usado APENAS para faixa/alíquota
+    const SUBLIMITE=3600000;
+    const rba=d.rba||null;
+    // ── CÁLCULO DUAL no PGDAS ─────────────────────────────────────────────
+    // RBA projetado: soma RBA atual + RPA (mesmo ano) ou reseta em janeiro
+    const rba_proj = mc===11 ? rpa : ((d.rba||0)+rpa);
+    // Conforme Memória de Cálculo: isDualP quando RBT12p > 3.600.000 e RBA projetado <= 3.600.000
+    // • Federais: faixa 6 (do rbt12p), alíquota aqp normal
+    // • ICMS/ISS: última faixa com ICMS/ISS > 0 (faixa 5), fórmula usa rbt12p como base
+    // Quando rba_proj > 3.600.000: ICMS/ISS fora do DAS
+    const isDualP=!!(rbt12p>SUBLIMITE&&k&&TAB[k]&&rba_proj<=SUBLIMITE);
+    let icmsRateP=0,issRateP=0,aqICMSP=aqp;
+    let icmsNoDAS_p=false,issNoDAS_p=false;
+    if(isDualP){
+      // Faixa 5: última faixa do anexo com ICMS ou ISS > 0
+      const fxsAnexo=TAB[k].faixas;
+      const fUltIcmsP=[...fxsAnexo].reverse().find(fx=>fx.icms>0);
+      const fUltIssP =[...fxsAnexo].reverse().find(fx=>fx.iss>0);
+      const fUltP=fUltIcmsP||fUltIssP||fxsAnexo[fxsAnexo.length-2]||fxsAnexo[0];
+      // aqICMSP = (RBT12p × aliq_faixa5 − ded_faixa5) / RBT12p
+      aqICMSP=rbt12p>0?Math.max(0,(rbt12p*fUltP.aliq-fUltP.ded)/rbt12p):0;
+      icmsRateP=fUltP.icms; issRateP=fUltP.iss;
+      icmsNoDAS_p=icmsRateP>0; issNoDAS_p=issRateP>0;
+    } else {
+      // Normal: ICMS/ISS pela faixa do rbt12p
+      icmsRateP=fp.icms; issRateP=fp.iss;
+      const dentroSublimiteP=rba_proj<=SUBLIMITE;
+      // Fallback: se rbt12p cair em faixa 6 mas RBA projetado <= sublimite (sem isDualP, não deve ocorrer)
+      if(!icmsRateP&&dentroSublimiteP){const u=[...TAB[k].faixas].reverse().find(x=>x.icms>0);if(u)icmsRateP=u.icms;}
+      if(!issRateP &&dentroSublimiteP){const u=[...TAB[k].faixas].reverse().find(x=>x.iss>0); if(u)issRateP=u.iss;}
+      icmsNoDAS_p=icmsRateP>0&&dentroSublimiteP;
+      issNoDAS_p =issRateP>0 &&dentroSublimiteP;
+    }
+    const aliqTotalP=isDualP
+      ?aqp+(icmsNoDAS_p?aqICMSP*icmsRateP:0)+(issNoDAS_p?aqICMSP*issRateP:0)
+      :aqp;
+    const imps=[
+      {n:'IRPJ',p:fp.irpj,hl:false,t:'irpj'},{n:'CSLL',p:fp.csll,hl:false,t:'csll'},
+      {n:'COFINS',p:fp.cofins,hl:false,t:'cofins'},{n:'PIS/Pasep',p:fp.pis,hl:false,t:'pis'},
+      {n:'CPP',p:fp.cpp,hl:false,t:'cpp'},
+    ];
+    if(fp.ipi>0)    imps.push({n:'IPI', p:fp.ipi,     hl:false,t:'ipi'});
+    if(icmsNoDAS_p){imps.push({n:'ICMS',p:icmsRateP,  hl:true, t:'icms',dual:isDualP});temIcms=true;icmsP=aqICMSP*icmsRateP;}
+    if(issNoDAS_p) {imps.push({n:'ISS', p:issRateP,   hl:true, t:'iss', dual:isDualP});temIss=true; issP=aqICMSP*issRateP;}
+    const rows=imps.map(i=>{
+      const tr=i.hl?(i.t==='icms'?'hl-icms-s':'hl-iss-s'):'';
+      const bg=i.hl?(i.t==='icms'?'<span class="badge b-blue">ICMS</span>':'<span class="badge b-amber">ISS</span>'):'';
+      // Dual: ICMS/ISS exibe percentual baseado em aqICMSP; normal: baseado em aqp
+      const ef=i.dual?p4(i.p*aqICMSP):p4(i.p*aqp);
+      return `<tr class="${tr}"><td>${i.n}${bg}</td><td class="r">${ef}</td></tr>`;
+    }).join('');
+    const totalRow=`<tr style="border-top:2px solid var(--blue-mid)"><td style="font-weight:500">Alíquota efetiva total</td><td class="r" style="font-size:15px;font-weight:500;color:var(--blue-mid)">${p4(aliqTotalP)}</td></tr>`;
+    const subTag=grupo.temSubst?' <span class="badge b-amber">c/ subst. trib.</span>':'';
+    atHtml+=`<div class="sub-section">
+      <div class="sub-section-title">${tab.nome}${subTag}<span class="badge b-purple" style="margin-left:6px">Faixa ${idxP}</span><span class="badge b-gray" style="margin-left:4px">comp: Faixa ${idxC}</span></div>
+      <table><thead><tr><th style="width:55%">Imposto — ${np}</th><th class="r">% efetiva projetada</th></tr></thead>
+      <tbody>${rows}${totalRow}</tbody></table></div>`;
+  }
+
+  const icmsCard=temIcms?`<div class="dest-card dest-icms"><div class="dest-title icms-color">ICMS — ${np}</div><div class="dest-value icms-color">${p4(icmsP)}</div><div class="dest-sub icms-color">Alíquota efetiva projetada</div></div>`:'';
+  const issCard=temIss?`<div class="dest-card dest-iss"><div class="dest-title iss-color">ISS — ${np}</div><div class="dest-value iss-color">${p4(issP)}</div><div class="dest-sub iss-color">Alíquota efetiva projetada</div></div>`:'';
+
+  area.innerHTML=`<div style="margin-top:.5rem">
+    <div class="card">
+      <div class="empresa-header">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:flex-start">
+          <div><div class="empresa-nome">${d.empresa||'Empresa'}</div>
+          <div class="empresa-info">CNPJ ${d.cnpj||'—'} · ${d.municipio||''}${d.uf?'/'+d.uf:''} · Optante pelo Simples Nacional</div></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <span class="badge b-gray">Competência ${nc}</span>
+            <span class="badge b-purple">Faixa ${fC} — ${TAB[k0]?.nome||k0}</span>
+          </div>
+        </div>
+      </div>
+      <div class="sec-title">Dados apurados — ${nc}</div>
+      <div class="grid-4">
+        <div class="metric"><div class="metric-label">Receita do PA (RPA)</div><div class="metric-value">R$ ${fm(rpa)}</div></div>
+        <div class="metric"><div class="metric-label">RBT12 do extrato</div><div class="metric-value">R$ ${fm(rbt12)}</div></div>
+        <div class="metric"><div class="metric-label">Total DAS recolhido</div><div class="metric-value">R$ ${fm(d.total_das||0)}</div></div>
+        <div class="metric"><div class="metric-label">Alíquota efetiva competência</div><div class="metric-value blue">${p4(aliqEfComp)}</div></div>
+      </div>
+    </div>
+
+    ${fatorR_html}
+    ${passosHtml}
+
+    <div class="next-box">
+      <div class="next-title">Alíquotas projetadas — ${np} (ICMS e ISS destacados)</div>
+      <div class="grid-3" style="margin-bottom:1rem">
+        <div class="metric"><div class="metric-label">RBT12 projetado</div><div class="metric-value">R$ ${fm(rbt12p)}</div></div>
+        <div class="metric"><div class="metric-label">Faixa projetada</div><div class="metric-value"><span class="badge b-purple">Faixa ${fP}</span></div></div>
+        <div class="metric"><div class="metric-label">Alíquota efetiva projetada</div><div class="metric-value blue">${p4(aliqEfProx)}</div></div>
+      </div>
+      ${atHtml}
+      <div class="grid-2" style="margin-top:1rem">${icmsCard}${issCard}</div>
+    </div>
+  </div>`;
+}
+
+addAtividade();
+</script>
+</body>
+</html>
